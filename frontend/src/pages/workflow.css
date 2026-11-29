@@ -20,3 +20,25 @@
 .parent-attendance-day small{color:var(--muted,#78877f);font-size:9px}
 .parent-attendance-empty{min-height:90px}
 @media(max-width:400px){.parent-attendance-summary{gap:10px}.parent-attendance-percent{font-size:24px;min-width:64px}.parent-attendance-counts{gap:5px}.parent-attendance-counts>div{padding:8px 5px}.parent-attendance-counts strong{font-size:15px}.parent-attendance-day{gap:5px;font-size:10px}}
+
+/* Parent attendance mobile spacing — desktop rules remain unchanged */
+@media(max-width:600px){
+ .parent-attendance-summary{display:grid;grid-template-columns:1fr;gap:12px;padding:14px 0}
+ .parent-attendance-percent{min-width:0;font-size:30px}
+ .parent-attendance-percent small{font-size:11px;margin-top:5px}
+ .parent-attendance-counts{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .parent-attendance-counts>div{min-width:0;padding:11px 6px;border-radius:10px}
+ .parent-attendance-counts strong{font-size:18px}
+ .parent-attendance-counts span{font-size:10px}
+ .parent-attendance-history{padding-top:12px}
+ .parent-attendance-day{gap:7px;padding:11px 0;font-size:11px;flex-wrap:wrap}
+ .parent-attendance-day>span{min-width:0;flex:1 1 120px}
+ .parent-attendance-day strong{flex:0 0 auto;font-size:10px}
+ .parent-attendance-day small{flex:0 0 auto}
+}
+@media(max-width:380px){
+ .parent-attendance-counts{gap:6px}
+ .parent-attendance-counts>div{padding:10px 4px}
+ .parent-attendance-counts span{font-size:9px}
+ .parent-attendance-day>span{flex-basis:105px}
+}
