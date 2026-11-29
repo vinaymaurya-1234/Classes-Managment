@@ -72,3 +72,29 @@
   .exam-import-assignment-card { padding: 15px; }
   .exam-column-map { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
+
+/* Parent/student scheduled exam cards: give content room on all screen sizes */
+.exam-schedule-card{
+ box-sizing:border-box;
+ padding:22px 20px;
+ gap:16px;
+}
+.exam-schedule-info{padding:2px 0;min-width:0}
+.exam-schedule-info h3{margin:10px 0 7px;line-height:1.35}
+.exam-schedule-info p{line-height:1.6;margin:7px 0}
+.exam-schedule-info small{line-height:1.5;margin-top:7px}
+.exam-schedule-actions{padding:2px 0;gap:10px}
+@media(max-width:700px){
+ .exam-schedule-card{padding:18px 16px;gap:12px;flex-wrap:wrap}
+ .exam-schedule-icon{width:42px;height:42px;flex-basis:42px}
+ .exam-schedule-info{flex:1 1 calc(100% - 58px);padding:0}
+ .exam-schedule-info h3{margin:9px 0 7px;font-size:15px}
+ .exam-schedule-info p{font-size:12px;line-height:1.65;margin:7px 0;overflow-wrap:anywhere}
+ .exam-schedule-info small{font-size:11px;line-height:1.5;margin-top:7px}
+ .exam-schedule-actions{flex:1 1 100%;flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap;padding:0 0 0 54px;gap:8px}
+ .exam-schedule-actions button{padding:9px 12px}
+}
+@media(max-width:380px){
+ .exam-schedule-card{padding:16px 14px}
+ .exam-schedule-actions{padding-left:0}
+}
