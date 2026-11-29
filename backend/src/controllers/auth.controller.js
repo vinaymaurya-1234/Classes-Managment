@@ -15,6 +15,7 @@ const publicUser = user => ({
   division: user.classDivision?.division || user.division || '',
   teachingClasses: user.teachingClassDivisions?.length ? user.teachingClassDivisions.map(item=>item.displayName) : (user.teachingClasses || []),
   teachingClassDivisionIds: (user.teachingClassDivisions || []).map(item=>item?._id?.toString() || item.toString()),
+  children: (user.children || []).map(child => ({ id: child._id.toString(), name: child.name, email: child.email, className: child.classDivision?.displayName || child.className || '', std: child.classDivision?.standard ?? child.std ?? null, division: child.classDivision?.division || child.division || '' })),
 })
 
 export const login = async (req, res, next) => {
@@ -114,7 +115,7 @@ export const createPrincipal = async (req, res, next) => {
 }
 
 export const me = async (req, res) => {
-  const user = await User.findById(req.user._id).populate('classDivision').populate('teachingClassDivisions')
+  const user = await User.findById(req.user._id).populate('classDivision').populate('teachingClassDivisions').populate({ path: 'children', select: 'name email std division className classDivision', populate: { path: 'classDivision' } })
   res.json({ success: true, user: publicUser(user) })
 }
 
