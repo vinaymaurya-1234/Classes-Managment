@@ -31,11 +31,31 @@ export default function AppLayout({ children }) {
   const profileMenuRef = useRef(null)
   const sidebarProfileRef = useRef(null)
   const info = roles[role]
+  const [now, setNow] = useState(() => new Date())
+  const firstName = user?.name?.trim().split(/\s+/)[0] || info.label
+  const hour = now.getHours()
+  const greeting = hour >= 5 && hour < 12
+    ? 'Good morning'
+    : hour >= 12 && hour < 17
+      ? 'Good afternoon'
+      : hour >= 17 && hour < 21
+        ? 'Good evening'
+        : 'Good night'
+  const formattedDate = new Intl.DateTimeFormat('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(now)
   const currentKey = location.pathname.split('/')[2] || 'overview'
   const pageLabel = nav[role].find(x => x[1] === currentKey)?.[0] || 'Overview'
   const filtered = useMemo(() => search, [search])
   const go = key => { navigate(`/${role}/${key}`); setMobileNav(false) }
   const signOut = () => { setProfileOpen(false); setSidebarProfileOpen(false); setNotificationOpen(false); logout(); navigate('/login', { replace:true }) }
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(new Date()), 60 * 1000)
+    return () => window.clearInterval(clock)
+  }, [])
   useEffect(() => {
     let active = true
     if (!user) return undefined
@@ -99,7 +119,7 @@ export default function AppLayout({ children }) {
     </div>
   </div>}
 </div><div className="profile-menu" ref={profileMenuRef}><button className="top-avatar-button" onClick={()=>setProfileOpen(v=>!v)} aria-label="Open profile menu"><Avatar user={user} className="top-avatar"/></button>{profileOpen && <div className="profile-dropdown"><div className="profile-dropdown-head"><Avatar user={user}/><div><strong>{user?.name || info.label}</strong><span>{user?.email || info.label}</span></div></div><div className="profile-dropdown-divider"/><Link to="/profile" onClick={()=>setProfileOpen(false)}>Edit your profile</Link><button onClick={signOut}>Logout</button></div>}</div></div></header>
-      <div className="content"><div className="role-banner"><div><span className="eyebrow">{role==='principal'?'ADMINISTRATION':role.toUpperCase()}</span><h1>{({principal:'Good morning, Principal.',teacher:'Ready for today’s lessons?',student:'Good morning, Aarav.',parent:'Welcome back.'})[role]}</h1><p>{({principal:'Everything happening across your tuition centre, in one calm view.',teacher:'Manage your chapters, lectures, attendance and student work.',student:'Your lectures, attendance, homework and results are all here.',parent:'Stay connected with your child’s learning and school updates.'})[role]}</p></div><div className="date-chip"><CalendarDays size={16}/><span>Friday, 2 October 2026</span></div></div>{children || <Outlet context={{role,search,setSearch,go}}/>}</div>
+      <div className="content"><div className="role-banner"><div><span className="eyebrow">{role==='principal'?'ADMINISTRATION':role.toUpperCase()}</span><h1>{greeting}, {firstName}.</h1><p>{({principal:'Everything happening across your tuition centre, in one calm view.',teacher:'Manage your chapters, lectures, attendance and student work.',student:'Your lectures, attendance, homework and results are all here.',parent:'Stay connected with your child’s learning and school updates.'})[role]}</p></div><div className="date-chip"><CalendarDays size={16}/><span>{formattedDate}</span></div></div>{children || <Outlet context={{role,search,setSearch,go}}/>}</div>
     </main>
   </div>
 }
