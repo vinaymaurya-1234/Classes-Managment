@@ -361,9 +361,10 @@ function Parent({ go }) {
     });
     return () => { active = false; };
   }, [token, children.map(child => child.id).join(",")]);
-  const pendingFees = feeData ? feeData.reduce((sum, fee) => sum + (fee.pendingAmount || 0), 0) : null;
+  const pendingFees = feeData ? feeData.filter(fee => fee.id).reduce((sum, fee) => sum + (fee.pendingAmount || 0), 0) : null;
+  const actualFeeRecords = feeData ? feeData.filter(fee => fee.id).length : 0;
   const totalPresent = attendanceData.reduce((sum, item) => sum + (item.present || 0), 0);
-  const totalSessions = attendanceData.reduce((sum, item) => sum + (item.totalSessions || 0), 0;
+  const totalSessions = attendanceData.reduce((sum, item) => sum + (item.totalSessions || 0), 0);
   const attendancePercent = totalSessions ? Math.round(totalPresent / totalSessions * 100) : null;
   const latestNotice = notices[0];
   return (
@@ -373,14 +374,14 @@ function Parent({ go }) {
         <Stat
           icon={CreditCard}
           label="Fees pending"
-          value={pendingFees === null ? "—" : `₹${pendingFees.toLocaleString("en-IN")}`}
-          detail={financialError || (feeData ? "Pending across linked children" : "Loading fee details…")}
+          value={pendingFees === null || actualFeeRecords === 0 ? "—" : `₹${pendingFees.toLocaleString("en-IN")}`}
+          detail={financialError || (feeData === null ? "Loading fee details…" : actualFeeRecords ? "Pending across linked children" : "No fee records available")}
         />
         <Stat
           icon={CheckCircle2}
           label="Attendance"
           value={attendancePercent === null ? "—" : `${attendancePercent}%`}
-          detail={financialError || (attendanceData.length ? `${totalPresent} / ${totalSessions} sessions present` : "Loading attendance…")}
+          detail={financialError || (attendanceData.length ? (totalSessions ? `${totalPresent} / ${totalSessions} sessions present` : "No attendance sessions recorded") : (feeData === null ? "Loading attendance…" : "No linked children"))}
         />
         <Stat
           icon={Trophy}
