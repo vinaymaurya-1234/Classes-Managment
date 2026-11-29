@@ -447,3 +447,31 @@ export const getPrincipalStudentAttendance = async (req, res, next) => {
     next(error)
   }
 }
+
+export const getParentChildAttendance = async (req, res, next) => {
+  try {
+    if (!requireRole(req, 'parent')) return res.status(403).json({ success: false, message: 'Only parent accounts can view linked children attendance' })
+    const parent = await User.findById(req.user._id).select('children')
+    const studentId = String(req.params.studentId || '')
+    if (!parent || !parent.children.some(id => id.toString() === studentId)) {
+      return res.status(403).json({ success: false, message: 'This student is not linked to your parent account' })
+    }
+    const student = await User.findOne({ _id: studentId, role: 'student' }).select('name email')
+    if (!student) return res.status(404).json({ success: false, message: 'Linked student not found' })
+    const sessions = await AttendanceSession.find({ active: true }).sort({ date: -1 }).lean()
+    const records = sessions.length ? await AttendanceRecord.find({ session: { $in: sessions.map(s => s._id) }, student: student._id, status: 'present' }).select('session markedAt').lean() : []
+    const recordMap = new Map(records.map(record => [String(record.session), record]))
+    const days = sessions.map(session => {
+      const record = recordMap.get(String(session._id))
+      return { date: session.date, present: Boolean(record), markedAt: record?.markedAt || null }
+    })
+    const present = days.filter(day => day.present).length
+    const totalSessions = sessions.length
+    return res.json({
+      success: true, student: { id: student._id.toString(), name: student.name, email: student.email },
+      totalSessions, present, absent: Math.max(totalSessions - present, 0),
+      percentage: totalSessions ? Math.round(present / totalSessions * 100) : null,
+      today: days.find(day => day.date === getIndiaDate()) || null, days,
+    })
+  } catch (error) { next(error) }
+}
