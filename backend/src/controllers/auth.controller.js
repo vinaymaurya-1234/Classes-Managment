@@ -27,7 +27,7 @@ export const login = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Email and password are required' })
     }
 
-    const user = await User.findOne({ email }).select('+password').populate('classDivision').populate('teachingClassDivisions')
+    const user = await User.findOne({ email }).select('+password').populate('classDivision').populate('teachingClassDivisions').populate({ path: 'children', select: 'name email std division className classDivision', populate: { path: 'classDivision' } })
     if (!user) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' })
     }
