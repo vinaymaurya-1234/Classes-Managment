@@ -8,6 +8,24 @@ import { Card, SectionIntro } from '../components/common/UI'
 import PrincipalAttendanceQr from '../components/attendance/PrincipalAttendanceQr'
 import StudentAttendanceScanner from '../components/attendance/StudentAttendanceScanner'
 
+function ParentAttendanceCard({ report }) {
+ const [page, setPage] = useState(1)
+ const pageSize = 5
+ const days = report.days || []
+ const totalPages = Math.ceil(days.length / pageSize)
+ const visibleDays = days.slice((page - 1) * pageSize, page * pageSize)
+ return <Card title={report.student.name + ' · Attendance'}>
+   <div className='parent-attendance-summary'>
+    <div className='parent-attendance-percent'>{report.percentage === null ? '—' : report.percentage + '%'}<small>Attendance</small></div>
+    <div className='parent-attendance-counts'><div><strong>{report.present}</strong><span>Present</span></div><div><strong>{report.absent}</strong><span>Absent</span></div><div><strong>{report.totalSessions}</strong><span>Sessions</span></div></div>
+   </div>
+   {report.today && <div className={'parent-attendance-today ' + (report.today.present ? 'present' : 'absent')}><CalendarDays size={16}/><span>Today</span><strong>{report.today.present ? 'Present' : 'Absent'}</strong></div>}
+   {days.length ? <div className='parent-attendance-history'><h3>Session history <span>{days.length} records</span></h3>{visibleDays.map(day=><div className='parent-attendance-day' key={day.date}><span>{new Date(day.date+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><strong className={day.present?'present':'absent'}>{day.present?<CheckCircle2 size={15}/>:<XCircle size={15}/>} {day.present?'Present':'Absent'}</strong>{day.markedAt && <small>{new Date(day.markedAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</small>}</div>)}
+   {totalPages > 1 && <div className='attendance-pagination'><button type='button' disabled={page===1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {totalPages}</span><button type='button' disabled={page===totalPages} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
+   </div> : <div className='workflow-empty parent-attendance-empty'><strong>No attendance sessions recorded yet</strong><span>Attendance will appear here once the school records sessions.</span></div>}
+ </Card>
+}
+
 function ParentAttendance() {
  const { token, user } = useAuth()
  const children = user?.children || []
@@ -32,14 +50,7 @@ function ParentAttendance() {
  if (!children.length) return <><SectionIntro eyebrow='ATTENDANCE' title='Attendance' text="Attendance records are shown for students linked to your parent account."/><Card title='Attendance records'><div className='workflow-empty'><ClipboardCheck size={26}/><strong>No children linked to your account</strong><span>Ask the school to link your parent account with your child.</span></div></Card></>
 
  return <><SectionIntro eyebrow='ATTENDANCE' title='Attendance' text="View attendance and session history for your linked children."/>
- {reports.map(report => <Card title={report.student.name + ' · Attendance'} key={report.student.id}>
-   <div className='parent-attendance-summary'>
-    <div className='parent-attendance-percent'>{report.percentage === null ? '—' : report.percentage + '%'}<small>Attendance</small></div>
-    <div className='parent-attendance-counts'><div><strong>{report.present}</strong><span>Present</span></div><div><strong>{report.absent}</strong><span>Absent</span></div><div><strong>{report.totalSessions}</strong><span>Sessions</span></div></div>
-   </div>
-   {report.today && <div className={'parent-attendance-today ' + (report.today.present ? 'present' : 'absent')}><CalendarDays size={16}/><span>Today</span><strong>{report.today.present ? 'Present' : 'Absent'}</strong></div>}
-   {report.days?.length ? <div className='parent-attendance-history'><h3>Session history</h3>{report.days.map(day=><div className='parent-attendance-day' key={day.date}><span>{new Date(day.date+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><strong className={day.present?'present':'absent'}>{day.present?<CheckCircle2 size={15}/>:<XCircle size={15}/>} {day.present?'Present':'Absent'}</strong>{day.markedAt && <small>{new Date(day.markedAt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</small>}</div>)}</div> : <div className='workflow-empty parent-attendance-empty'><strong>No attendance sessions recorded yet</strong><span>Attendance will appear here once the school records sessions.</span></div>}
- </Card>)}</>
+ {reports.map(report => <ParentAttendanceCard report={report} key={report.student.id} />)}}</>
 }
 
 export default function AttendancePage() {
