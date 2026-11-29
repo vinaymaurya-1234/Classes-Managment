@@ -98,3 +98,22 @@
  .exam-schedule-card{padding:16px 14px}
  .exam-schedule-actions{padding-left:0}
 }
+
+
+/* Parent/student exam reports: restore comfortable card inset spacing */
+.exam-results-toolbar{padding:16px 18px 12px;gap:16px}
+.exam-results-toolbar p{margin:0;max-width:720px}
+.exam-results-toolbar button{flex-shrink:0}
+.exam-results-list{padding:4px 18px 14px}
+.exam-result-row{gap:16px;padding:18px 0}
+.exam-result-row>div:first-child{padding-right:8px}
+.exam-result-score{min-width:92px;padding-left:8px}
+@media(max-width:700px){
+ .exam-results-toolbar{padding:14px 14px 10px}
+ .exam-results-toolbar button{align-self:flex-start}
+ .exam-results-list{padding:4px 14px 12px}
+ .exam-result-row{gap:12px;padding:16px 0}
+ .exam-result-row>div:first-child{flex:1 1 100%;padding-right:0}
+ .exam-result-score{min-width:0;align-items:flex-start;padding-left:0}
+ .exam-result-row button{margin-left:0}
+}
