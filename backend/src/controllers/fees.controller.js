@@ -47,6 +47,19 @@ const serializeFee = (fee, student) => {
   }
 }
 
+export const listParentStudentFees = async (req, res, next) => {
+  try {
+    if (req.user?.role !== 'parent') return res.status(403).json({ success: false, message: 'Only parent accounts can view linked children fees' })
+    const parent = await User.findById(req.user._id).select('children')
+    const ids = parent?.children || []
+    const academicYear = String(req.query.academicYear || CURRENT_ACADEMIC_YEAR).trim()
+    const students = await User.find({ _id: { $in: ids }, role: 'student' }).populate('classDivision').sort({ name: 1 })
+    const records = await StudentFee.find({ student: { $in: students.map(s => s._id) }, academicYear })
+    const byStudent = new Map(records.map(fee => [fee.student.toString(), fee]))
+    return res.json({ success: true, academicYear, fees: students.map(student => serializeFee(byStudent.get(student._id.toString()), student)) })
+  } catch (error) { next(error) }
+}
+
 export const listStudentFees = async (req, res, next) => {
   try {
     if (!requirePrincipal(req)) {
