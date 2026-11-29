@@ -2,6 +2,7 @@ import "./PrincipalOverview.css";
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { getTimetableApi } from "../api/timetable.api";
+import { listNoticesApi } from "../api/notices.api";
 import {
   BookOpen,
   CalendarDays,
@@ -330,6 +331,16 @@ function Student({ go }) {
   );
 }
 function Parent({ go }) {
+  const { token } = useAuth();
+  const [notices, setNotices] = useState([]);
+  const [noticeError, setNoticeError] = useState("");
+  useEffect(() => {
+    if (!token) return;
+    listNoticesApi(token)
+      .then((result) => setNotices(result.notices || []))
+      .catch((error) => setNoticeError(error.message || "Unable to load notices."));
+  }, [token]);
+  const latestNotice = notices[0];
   return (
     <>
       <div className="stats">
@@ -366,21 +377,25 @@ function Parent({ go }) {
           </div>
         </Card>
         <Card title="Important notice">
-          <div className="notice-card">
-            <div className="notice-icon">
-              <MessageSquare size={19} />
+          {noticeError ? (
+            <div className="people-state">{noticeError}</div>
+          ) : latestNotice ? (
+            <div className="notice-card">
+              <div className="notice-icon">
+                <MessageSquare size={19} />
+              </div>
+              <div>
+                <span>{latestNotice.createdBy?.name ? "FROM " + latestNotice.createdBy.name.toUpperCase() : "SCHOOL NOTICE"}</span>
+                <h3>{latestNotice.title}</h3>
+                <p>{latestNotice.message}</p>
+                <button onClick={() => go("notices")}>
+                  Read notice <ChevronRight size={14} />
+                </button>
+              </div>
             </div>
-            <div>
-              <span>FROM PRINCIPAL · TODAY</span>
-              <h3>Parent meeting this Saturday</h3>
-              <p>
-                We will discuss mid-term performance and upcoming test schedule.
-              </p>
-              <button onClick={() => go("notices")}>
-                Read notice <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
+          ) : (
+            <div className="people-state">No notices have been sent to you yet.</div>
+          )}
         </Card>
       </div>
     </>
