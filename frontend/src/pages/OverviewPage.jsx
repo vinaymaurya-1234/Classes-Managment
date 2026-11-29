@@ -26,7 +26,7 @@ import {
   Stat,
   Attention,
 } from "../components/common/UI";
-import { children, todayLectures } from "../data/mockData";
+import { todayLectures } from "../data/mockData";
 
 function Principal({ go }) {
   const { token } = useAuth();
@@ -331,7 +331,8 @@ function Student({ go }) {
   );
 }
 function Parent({ go }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const children = user?.children || [];
   const [notices, setNotices] = useState([]);
   const [noticeError, setNoticeError] = useState("");
   useEffect(() => {
@@ -344,24 +345,24 @@ function Parent({ go }) {
   return (
     <>
       <div className="stats">
-        <Stat icon={Users} label="Children" value="—" detail="Both enrolled" />
+        <Stat icon={Users} label="Children" value={children.length} detail={children.length ? "Linked to your account" : "No children linked"} />
         <Stat
           icon={CreditCard}
           label="Fees pending"
           value="—"
-          detail="Due 10 October"
+          detail="Fee information unavailable"
         />
         <Stat
           icon={CheckCircle2}
           label="Attendance"
           value="—"
-          detail="Average across children"
+          detail="Attendance information unavailable"
         />
         <Stat
           icon={Trophy}
           label="Latest average"
-          value="86%"
-          detail="+3% this term"
+          value="—"
+          detail="No results available"
         />
       </div>
       <div className="grid-main">
@@ -371,9 +372,15 @@ function Parent({ go }) {
           onAction={() => go("children")}
         >
           <div className="child-list">
-            {children.map((x) => (
-              <Child key={x.name} {...x} />
-            ))}
+            {children.length ? children.map((child) => (
+              <div className="child-row" key={child.id}>
+                <div className="avatar green">{child.name?.charAt(0)?.toUpperCase() || "S"}</div>
+                <div>
+                  <strong>{child.name}</strong>
+                  <span>{child.className || (child.std ? "Class " + child.std + (child.division ? " · Division " + child.division : "") : "Class not assigned")}</span>
+                </div>
+              </div>
+            )) : <div className="people-state">No children linked to your account yet.</div>}
           </div>
         </Card>
         <Card title="Important notice">
