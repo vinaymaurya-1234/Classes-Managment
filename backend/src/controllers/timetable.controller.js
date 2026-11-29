@@ -32,6 +32,26 @@ const placementQuery = user => {
   ] }
 }
 
+const parentPlacementQuery = async user => {
+  const parent = await User.findById(user?._id).select('children').lean()
+  const children = await User.find({ _id: { $in: parent?.children || [] }, role: 'student' })
+    .select('classDivision className std division')
+    .lean()
+  if (!children.length) return { _id: null }
+
+  const childQueries = children.map(child => {
+    const placement = studentPlacement(child)
+    const alternatives = []
+    if (child.classDivision) alternatives.push({ classDivision: child.classDivision })
+    if (placement.standard) alternatives.push({ standard: placement.standard, division: placement.division })
+    const className = String(child.className || '').trim()
+    if (className) alternatives.push({ standard: { $exists: false }, className })
+    return alternatives.length ? { $or: alternatives } : null
+  }).filter(Boolean)
+
+  return childQueries.length ? { $or: childQueries } : { _id: null }
+}
+
 const publicEntry = entry => ({
   id: entry._id.toString(),
   date: entry.date,
@@ -59,7 +79,7 @@ export const listTimetable = async (req, res, next) => {
     if (!isValidDate(date)) return res.status(400).json({ success: false, message: 'A valid date is required.' })
 
     const filter = { date }
-    if (req.user?.role === 'student') Object.assign(filter, placementQuery(req.user))
+    if (req.user?.role === 'student') Object.assign(filter, placementQuery(req.user))\n    else if (req.user?.role === 'parent') Object.assign(filter, await parentPlacementQuery(req.user))
     const entries = await TimetableEntry.find(filter)
       .populate('teacher', 'name email avatarUrl').populate('classDivision')
       .sort({ startTime: 1, endTime: 1 })
