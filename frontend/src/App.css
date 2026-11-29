@@ -1306,3 +1306,27 @@
   .class-structure-label{grid-template-columns:1fr}
   .class-structure-row-head>.danger-ghost{align-self:flex-start}
 }
+
+/* Parent fee details and installment history */
+.parent-fee-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+.parent-fee-record{padding:16px}
+.parent-fee-student{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.parent-fee-student strong{font-size:13px;color:var(--dark)}
+.parent-fee-student span{font-size:9px;color:var(--muted)}
+.parent-fee-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.parent-fee-values>div{padding:12px;border:1px solid var(--line);border-radius:10px;background:#fbfdfc}
+.parent-fee-values span{display:block;font-size:8px;color:var(--muted)}
+.parent-fee-values strong{display:block;margin-top:5px;font-size:14px}
+.parent-installments{margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}
+.parent-installments h3{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:11px}
+.parent-installments h3 span{font-size:8px;color:var(--muted);font-weight:500}
+.parent-installment-list{display:grid;gap:8px}
+.parent-installment-row{display:flex;gap:10px;align-items:flex-start;padding:11px;border:1px solid #edf2ef;border-radius:10px;background:#fcfefd}
+.parent-installment-icon{width:28px;height:28px;flex:0 0 28px;border-radius:8px;background:#e5f3e9;color:#28724a;display:grid;place-items:center}
+.parent-installment-info{min-width:0;display:grid;gap:3px}
+.parent-installment-info strong{font-size:11px;color:var(--dark)}
+.parent-installment-info span,.parent-installment-info small{font-size:8px;color:var(--muted);overflow-wrap:anywhere}
+.parent-fee-notes{margin:12px 0 0;padding:10px;background:#f8fbf9;border-radius:8px;font-size:9px;color:var(--muted)}
+.parent-no-payment{min-height:90px}
+@media(max-width:700px){.parent-fee-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.parent-fee-values{grid-template-columns:repeat(2,minmax(0,1fr))}.parent-fee-record{padding:12px}}
+@media(max-width:380px){.parent-fee-values>div{padding:9px}.parent-fee-values strong{font-size:12px}}
