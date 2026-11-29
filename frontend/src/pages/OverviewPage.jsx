@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { getTimetableApi } from "../api/timetable.api";
 import { listNoticesApi } from "../api/notices.api";
+import { listParentStudentFeesApi } from "../api/fees.api";
+import { getParentChildAttendanceApi } from "../api/attendance.api";
 import {
   BookOpen,
   CalendarDays,
@@ -335,12 +337,34 @@ function Parent({ go }) {
   const children = user?.children || [];
   const [notices, setNotices] = useState([]);
   const [noticeError, setNoticeError] = useState("");
+  const [feeData, setFeeData] = useState(null);
+  const [attendanceData, setAttendanceData] = useState([]);
+  const [financialError, setFinancialError] = useState("");
   useEffect(() => {
     if (!token) return;
     listNoticesApi(token)
       .then((result) => setNotices(result.notices || []))
       .catch((error) => setNoticeError(error.message || "Unable to load notices."));
   }, [token]);
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    Promise.all([
+      listParentStudentFeesApi(token),
+      Promise.all(children.map(child => getParentChildAttendanceApi(token, child.id)))
+    ]).then(([feeResult, attendanceResult]) => {
+      if (!active) return;
+      setFeeData(feeResult.fees || []);
+      setAttendanceData(attendanceResult);
+    }).catch(error => {
+      if (active) setFinancialError(error.message || "Unable to load fee and attendance details.");
+    });
+    return () => { active = false; };
+  }, [token, children.map(child => child.id).join(",")]);
+  const pendingFees = feeData ? feeData.reduce((sum, fee) => sum + (fee.pendingAmount || 0), 0) : null;
+  const totalPresent = attendanceData.reduce((sum, item) => sum + (item.present || 0), 0);
+  const totalSessions = attendanceData.reduce((sum, item) => sum + (item.totalSessions || 0), 0;
+  const attendancePercent = totalSessions ? Math.round(totalPresent / totalSessions * 100) : null;
   const latestNotice = notices[0];
   return (
     <>
@@ -349,14 +373,14 @@ function Parent({ go }) {
         <Stat
           icon={CreditCard}
           label="Fees pending"
-          value="—"
-          detail="Fee information unavailable"
+          value={pendingFees === null ? "—" : `₹${pendingFees.toLocaleString("en-IN")}`}
+          detail={financialError || (feeData ? "Pending across linked children" : "Loading fee details…")}
         />
         <Stat
           icon={CheckCircle2}
           label="Attendance"
-          value="—"
-          detail="Attendance information unavailable"
+          value={attendancePercent === null ? "—" : `${attendancePercent}%`}
+          detail={financialError || (attendanceData.length ? `${totalPresent} / ${totalSessions} sessions present` : "Loading attendance…")}
         />
         <Stat
           icon={Trophy}
