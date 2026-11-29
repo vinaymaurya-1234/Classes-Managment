@@ -3,7 +3,7 @@ import { CheckCircle2, CreditCard, Edit3, IndianRupee, LoaderCircle, Plus, Recei
 import { useOutletContext } from 'react-router-dom'
 import { Card, Stat } from '../components/common/UI'
 import { useAuth } from '../context/AuthContext'
-import { listStudentFeesApi, saveStudentFeeApi } from '../api/fees.api'
+import { listStudentFeesApi, listParentStudentFeesApi, saveStudentFeeApi } from '../api/fees.api'
 import { listClassDivisionsApi } from '../api/classes.api'
 
 const ACADEMIC_YEAR = '2026-27'
@@ -24,12 +24,15 @@ export default function FeesPage() {
   const [selected, setSelected] = useState(null)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ totalFee: '', academicYear: ACADEMIC_YEAR, notes: '', installments: [] })
+  const [parentFees, setParentFees] = useState([])
 
   const load = async () => {
-    if (!principal) return
+    if (!token) return
     setLoading(true); setError('')
-    try { const result = await listStudentFeesApi(token, ACADEMIC_YEAR); setRecords(result.fees || []) }
-    catch (err) { setError(err.message) } finally { setLoading(false) }
+    try {
+      const result = principal ? await listStudentFeesApi(token, ACADEMIC_YEAR) : await listParentStudentFeesApi(token, ACADEMIC_YEAR)
+      if (principal) setRecords(result.fees || []); else setParentFees(result.fees || [])
+    } catch (err) { setError(err.message) } finally { setLoading(false) }
   }
   useEffect(() => { load() }, [token, principal])
   useEffect(() => { if(token&&principal)listClassDivisionsApi(token).then(result=>setClassDivisions((result.classes||[]).filter(item=>item.active))).catch(err=>setError(err.message)) },[token,principal])
@@ -73,7 +76,42 @@ export default function FeesPage() {
     } catch (err) { setError(err.message) } finally { setSaving(false) }
   }
 
-  if (!principal) return <Card title="Fee details"><div className="fee-state">Fee information for your account will appear here.</div></Card>
+  if (!principal) {
+    const parentTotal = parentFees.reduce((sum, fee) => sum + Number(fee.totalFee || 0), 0)
+    const parentPaid = parentFees.reduce((sum, fee) => sum + Number(fee.paidAmount || 0), 0)
+    const parentPending = parentFees.reduce((sum, fee) => sum + Number(fee.pendingAmount || 0), 0)
+    return <>
+      {error && <div className="profile-message error fees-error">{error}</div>}
+      <div className="fee-summary-grid parent-fee-summary">
+        <Stat icon={CreditCard} label="Total fees" value={money(parentTotal)} detail="Linked children · 2026–27" />
+        <Stat icon={CheckCircle2} label="Total paid" value={money(parentPaid)} detail="All recorded installments" />
+        <Stat icon={IndianRupee} label="Remaining" value={money(parentPending)} detail="Balance still due" />
+        <Stat icon={ReceiptText} label="Installments" value={parentFees.reduce((n, fee) => n + (fee.installmentCount || 0), 0)} detail="Payments recorded" />
+      </div>
+      {loading ? <Card title="Fee details"><div className="fee-state"><LoaderCircle size={18} className="spin"/>Loading your child's fee details…</div></Card> :
+        parentFees.length ? parentFees.map(fee => <Card title={"Fee details · " + fee.student.name} key={fee.student.id}>
+          <div className="parent-fee-record">
+            <div className="parent-fee-student"><strong>{fee.student.name}</strong><span>{fee.student.className || "Class not assigned"} · {fee.academicYear}</span></div>
+            <div className="parent-fee-values">
+              <div><span>Total fee</span><strong>{money(fee.totalFee)}</strong></div>
+              <div><span>Paid</span><strong className="fee-paid">{money(fee.paidAmount)}</strong></div>
+              <div><span>Remaining</span><strong className="fee-balance">{money(fee.pendingAmount)}</strong></div>
+              <div><span>Status</span><strong>{fee.status}</strong></div>
+            </div>
+            <section className="parent-installments">
+              <h3>Payment history <span>{fee.installmentCount} installment{fee.installmentCount === 1 ? "" : "s"}</span></h3>
+              {fee.installments?.length ? <div className="parent-installment-list">
+                {fee.installments.slice().sort((a,b)=>new Date(b.paidOn)-new Date(a.paidOn)).map((item,index)=><div className="parent-installment-row" key={item.id || index}>
+                  <div className="parent-installment-icon"><CheckCircle2 size={16}/></div>
+                  <div className="parent-installment-info"><strong>{money(item.amount)}</strong><span>{new Date(item.paidOn).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})} · {methods[item.method] || item.method}</span>{item.reference && <small>Reference: {item.reference}</small>}{item.note && <small>{item.note}</small>}</div>
+                </div>)}
+              </div> : <div className="fee-state parent-no-payment">No installments have been recorded yet.</div>}
+              {fee.notes && <p className="parent-fee-notes"><b>Note:</b> {fee.notes}</p>}
+            </section>
+          </div>
+        </Card>) : <Card title="Fee details"><div className="fee-state">No linked children found for this parent account.</div></Card>}
+    </>
+  }
 
   return <>
     <div className="fee-summary-grid">
