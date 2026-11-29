@@ -439,7 +439,15 @@ function ExamList({ exams, isPrincipal = false, isStudent = false, isTeacher = f
   return <div className="exam-schedule-list">{exams.map(exam => {
     const starts = new Date(exam.startsAt).getTime()
     const ended = now > starts + Number(exam.durationMinutes) * 60000
-    const displayStatus = exam.status === 'cancelled' ? 'cancelled' : ended ? 'completed' : starts <= now ? 'live' : exam.status
+    const displayStatus = exam.status === 'cancelled'
+      ? 'cancelled'
+      : exam.resultsPublished
+        ? 'completed'
+        : starts > now
+          ? 'scheduled'
+          : ended
+            ? 'awaiting-results'
+            : 'live'
     const canStart = isStudent && starts <= now && !ended && !['cancelled', 'completed'].includes(exam.status)
     return <article className="exam-schedule-card" key={exam._id}><div className="exam-schedule-icon"><CalendarDays size={20}/></div><div className="exam-schedule-info"><div className="exam-badges"><span>{exam.type || 'Exam'}</span><span>{exam.className}{exam.division ? ' - ' + exam.division : ''}</span><span>{exam.subject}</span></div><h3>{exam.title}</h3><p>{formatDate(exam.startsAt)} · {exam.durationMinutes} minutes · {exam.totalMarks} marks</p>{exam.instructions && <small>{exam.instructions}</small>}{exam.teacher?.name && <small>Teacher: {exam.teacher.name}</small>}</div><div className="exam-schedule-actions"><span className={'exam-status ' + displayStatus}>{displayStatus}</span>{canStart && <button className="primary" disabled={saving} onClick={() => onStart(exam)}>Start exam</button>}{isStudent && starts > now && <small>Starts in future</small>}{isStudent && ended && <small>Exam window ended</small>}{isPrincipal && !exam.resultsPublished && exam.status !== 'cancelled' && <button className="primary" disabled={saving} onClick={() => onPublish(exam)}>Publish results</button>}{isPrincipal && exam.status === 'scheduled' && <><button className="secondary" disabled={saving} onClick={() => onEdit(exam)}>Edit</button><button className="secondary" disabled={saving} onClick={() => onCancel(exam)}>Cancel exam</button></>}{isTeacher && <small>Paper: {exam.paper?.title || 'Assigned'}</small>}</div></article>
   })}{!exams.length && <div className="exam-state">No exams to show yet.</div>}</div>
