@@ -79,7 +79,8 @@ export const listTimetable = async (req, res, next) => {
     if (!isValidDate(date)) return res.status(400).json({ success: false, message: 'A valid date is required.' })
 
     const filter = { date }
-    if (req.user?.role === 'student') Object.assign(filter, placementQuery(req.user))\n    else if (req.user?.role === 'parent') Object.assign(filter, await parentPlacementQuery(req.user))
+    if (req.user?.role === 'student') Object.assign(filter, placementQuery(req.user))
+    else if (req.user?.role === 'parent') Object.assign(filter, await parentPlacementQuery(req.user))
     const entries = await TimetableEntry.find(filter)
       .populate('teacher', 'name email avatarUrl').populate('classDivision')
       .sort({ startTime: 1, endTime: 1 })
@@ -98,8 +99,9 @@ export const listTimetableRange = async (req, res, next) => {
 
     const filter = { date: { $gte: from, $lte: to } }
     if (req.user?.role === 'student') Object.assign(filter, placementQuery(req.user))
+    else if (req.user?.role === 'parent') Object.assign(filter, await parentPlacementQuery(req.user))
     const entries = await TimetableEntry.find(filter)
-      .populate('teacher', 'name email avatarUrl')
+      .populate('teacher', 'name email avatarUrl').populate('classDivision')
       .sort({ date: 1, startTime: 1 })
 
     return res.json({ success: true, from, to, entries: entries.map(publicEntry) })
