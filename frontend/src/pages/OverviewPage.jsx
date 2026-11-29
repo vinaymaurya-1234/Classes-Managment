@@ -60,25 +60,25 @@ function Principal({ go }) {
         <Stat
           icon={Users}
           label="Total students"
-          value="248"
+          value="—"
           detail="+12 this month"
         />
         <Stat
           icon={BookOpen}
           label="Active teachers"
-          value="18"
+          value="—"
           detail="16 present today"
         />
         <Stat
           icon={CheckCircle2}
           label="Today's attendance"
-          value="94.2%"
+          value="—"
           detail="+2.4% vs last week"
         />
         <Stat
           icon={CreditCard}
           label="Fees collected"
-          value="₹8.42L"
+          value="—"
           detail="₹1.18L pending"
         />
       </div>
@@ -123,19 +123,19 @@ function Principal({ go }) {
             <Attention
               icon={CreditCard}
               title="Fee payments"
-              text="23 students have pending fees"
+              text="No fee data available"
               tone="amber"
             />
             <Attention
               icon={Users}
               title="Attendance"
-              text="8 students below 75% attendance"
+              text="No attendance data available"
               tone="red"
             />
             <Attention
               icon={ClipboardList}
               title="Homework"
-              text="5 classes have overdue homework"
+              text="No homework data available"
               tone="green"
             />
           </div>
@@ -177,25 +177,25 @@ function Teacher({ go }) {
         <Stat
           icon={BookOpen}
           label="Active chapters"
-          value="7"
+          value="—"
           detail="2 in progress today"
         />
         <Stat
           icon={Users}
           label="My students"
-          value="86"
+          value="—"
           detail="Across 4 classes"
         />
         <Stat
           icon={CheckCircle2}
           label="My attendance"
-          value="100%"
+          value="—"
           detail="Present this month"
         />
         <Stat
           icon={ClipboardList}
           label="Homework"
-          value="12"
+          value="—"
           detail="4 awaiting review"
         />
       </div>
@@ -255,25 +255,25 @@ function Student({ go }) {
         <Stat
           icon={CalendarDays}
           label="Today's lectures"
-          value="4"
+          value="—"
           detail="Next: Physics at 10:00"
         />
         <Stat
           icon={CheckCircle2}
           label="Attendance"
-          value="94%"
+          value="—"
           detail="Excellent standing"
         />
         <Stat
           icon={ClipboardList}
           label="Homework"
-          value="3"
+          value="—"
           detail="1 due tomorrow"
         />
         <Stat
           icon={Trophy}
           label="Average score"
-          value="88%"
+          value="—"
           detail="+4% this month"
         />
       </div>
@@ -310,19 +310,19 @@ function Student({ go }) {
         <Quick
           icon={ClipboardList}
           title="View homework"
-          text="3 assignments need your attention"
+          text="No homework data available"
           onClick={() => go("homework")}
         />
         <Quick
           icon={Trophy}
           title="My results"
-          text="See test marks and reports"
+          text="No results available"
           onClick={() => go("results")}
         />
         <Quick
           icon={MessageSquare}
           title="School notices"
-          text="2 new messages from the principal"
+          text="No notices available"
           onClick={() => go("notices")}
         />
       </div>
@@ -333,17 +333,17 @@ function Parent({ go }) {
   return (
     <>
       <div className="stats">
-        <Stat icon={Users} label="Children" value="2" detail="Both enrolled" />
+        <Stat icon={Users} label="Children" value="—" detail="Both enrolled" />
         <Stat
           icon={CreditCard}
           label="Fees pending"
-          value="₹18,500"
+          value="—"
           detail="Due 10 October"
         />
         <Stat
           icon={CheckCircle2}
           label="Attendance"
-          value="92%"
+          value="—"
           detail="Average across children"
         />
         <Stat
