@@ -42,145 +42,89 @@ function Principal({ go }) {
   const { token } = useAuth();
   const [lectures, setLectures] = useState([]);
   const [scheduleError, setScheduleError] = useState("");
+  const [dashboard, setDashboard] = useState({ loading: true, students: 0, teachers: 0, present: 0, attendancePct: 0, collected: 0, pending: 0, homework: 0, error: "" });
+
   useEffect(() => {
     if (!token) return;
     const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Kolkata",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
+      timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
     }).formatToParts(new Date());
     const dateParts = Object.fromEntries(parts.map((p) => [p.type, p.value]));
     const today = dateParts.year + "-" + dateParts.month + "-" + dateParts.day;
     let active = true;
+
     getTimetableApi(token, today)
-      .then((r) => {
-        if (active) setLectures(r.entries || []);
-      })
-      .catch((e) => {
-        if (active)
-          setScheduleError(e.message || "Unable to load today’s timetable.");
+      .then((r) => { if (active) setLectures(r.entries || []); })
+      .catch((e) => { if (active) setScheduleError(e.message || "Unable to load today’s timetable."); });
+
+    Promise.allSettled([
+      listUsersApi(token, "student"),
+      listUsersApi(token, "teacher"),
+      getTodayAttendanceSummaryApi(token),
+      listStudentFeesApi(token),
+      api.get("/api/homework", token),
+    ]).then((results) => {
+      if (!active) return;
+      const [studentsResult, teachersResult, attendanceResult, feesResult, homeworkResult] = results;
+      const students = studentsResult.status === "fulfilled" ? (studentsResult.value.users || []) : [];
+      const teachers = teachersResult.status === "fulfilled" ? (teachersResult.value.users || []) : [];
+      const attendance = attendanceResult.status === "fulfilled" ? attendanceResult.value : null;
+      const fees = feesResult.status === "fulfilled" ? (feesResult.value.fees || []) : [];
+      const homework = homeworkResult.status === "fulfilled" ? (homeworkResult.value.data || []) : [];
+      const collected = fees.reduce((sum, fee) => sum + Number(fee.paidAmount || 0), 0);
+      const pending = fees.reduce((sum, fee) => sum + Number(fee.pendingAmount || 0), 0);
+      const present = Number(attendance?.present || 0);
+      const attendancePct = students.length ? Math.round((present / students.length) * 100) : 0;
+      const failed = results.filter((result) => result.status === "rejected").length;
+      setDashboard({
+        loading: false, students: students.length, teachers: teachers.length,
+        present, attendancePct, collected, pending, homework: homework.filter(item => item.status === "published").length,
+        error: failed ? "Some dashboard metrics couldn't be loaded. Check the related page for details." : "",
       });
-    return () => {
-      active = false;
-    };
+    });
+    return () => { active = false; };
   }, [token]);
+
+  const money = (amount) => "₹" + Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+  const absent = Math.max(dashboard.students - dashboard.present, 0);
   return (
     <>
+      {dashboard.error && <p className="workflow-alert" role="status">{dashboard.error}</p>}
       <div className="stats">
-        <Stat
-          icon={Users}
-          label="Total students"
-          value="—"
-          detail="+12 this month"
-        />
-        <Stat
-          icon={BookOpen}
-          label="Active teachers"
-          value="—"
-          detail="16 present today"
-        />
-        <Stat
-          icon={CheckCircle2}
-          label="Today's attendance"
-          value="—"
-          detail="+2.4% vs last week"
-        />
-        <Stat
-          icon={CreditCard}
-          label="Fees collected"
-          value="—"
-          detail="₹1.18L pending"
-        />
+        <Stat icon={Users} label="Total students" value={dashboard.loading ? "…" : dashboard.students.toLocaleString("en-IN")} detail="Registered student accounts" />
+        <Stat icon={BookOpen} label="Active teachers" value={dashboard.loading ? "…" : dashboard.teachers.toLocaleString("en-IN")} detail="Registered teacher accounts" />
+        <Stat icon={CheckCircle2} label="Today's attendance" value={dashboard.loading ? "…" : dashboard.attendancePct + "%"} detail={dashboard.loading ? "Loading attendance…" : dashboard.present + " present · " + absent + " absent"} />
+        <Stat icon={CreditCard} label="Fees collected" value={dashboard.loading ? "…" : money(dashboard.collected)} detail={dashboard.loading ? "Loading fee records…" : money(dashboard.pending) + " pending"} />
       </div>
       <div className="grid-main">
-        <Card
-          title="Today's schedule"
-          action="View timetable"
-          onAction={() => go("timetable")}
-        >
+        <Card title="Today's schedule" action="View timetable" onAction={() => go("timetable")}>
           <div className="schedule">
-            {scheduleError ? (
-              <p className="people-state">{scheduleError}</p>
-            ) : lectures.length ? (
-              lectures.map((x) => (
-                <div className="schedule-row" key={x.id}>
-                  <div className="schedule-time">
-                    <strong>{x.startTime}</strong>
-                    <span>{x.endTime}</span>
-                  </div>
-                  <div className="schedule-copy">
-                    <strong>{x.subject}</strong>
-                    <span>
-                      {x.className}
-                      {x.room ? " · " + x.room : ""}
-                    </span>
-                    <small>{x.teacher?.name || "Teacher not assigned"}</small>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="people-state">
-                No lectures scheduled for today.{" "}
-                <button className="secondary" onClick={() => go("timetable")}>
-                  Set timetable
-                </button>
+            {scheduleError ? <p className="people-state">{scheduleError}</p> : lectures.length ? lectures.map((x) => (
+              <div className="schedule-row" key={x.id}>
+                <div className="schedule-time"><strong>{x.startTime}</strong><span>{x.endTime}</span></div>
+                <div className="schedule-copy"><strong>{x.subject}</strong><span>{x.className}{x.room ? " · " + x.room : ""}</span><small>{x.teacher?.name || "Teacher not assigned"}</small></div>
               </div>
-            )}
+            )) : <div className="people-state">No lectures scheduled for today. <button className="secondary" onClick={() => go("timetable")}>Set timetable</button></div>}
           </div>
         </Card>
         <Card title="Needs attention">
           <div className="attention">
-            <Attention
-              icon={CreditCard}
-              title="Fee payments"
-              text="No fee data available"
-              tone="amber"
-            />
-            <Attention
-              icon={Users}
-              title="Attendance"
-              text="No attendance data available"
-              tone="red"
-            />
-            <Attention
-              icon={ClipboardList}
-              title="Homework"
-              text="No homework data available"
-              tone="green"
-            />
+            <Attention icon={CreditCard} title="Fee payments" text={dashboard.loading ? "Loading fee data…" : dashboard.pending > 0 ? money(dashboard.pending) + " fees pending" : "No pending fees reported"} tone="amber" />
+            <Attention icon={Users} title="Attendance" text={dashboard.loading ? "Loading attendance…" : absent + " students not marked present today"} tone="red" />
+            <Attention icon={ClipboardList} title="Homework" text={dashboard.loading ? "Loading homework…" : dashboard.homework + " published assignment(s)"} tone="green" />
           </div>
         </Card>
       </div>
       <div className="quick-grid">
-        <Quick
-          icon={CalendarDays}
-          title="Set timetable"
-          text="Plan daily, weekly or monthly lectures"
-          onClick={() => go("timetable")}
-        />
-        <Quick
-          icon={UserPlus}
-          title="Add people"
-          text="Create student, teacher or parent records"
-          onClick={() => go("students")}
-        />
-        <Quick
-          icon={CreditCard}
-          title="Manage fees"
-          text="Track paid and pending fees"
-          onClick={() => go("fees")}
-        />
-        <Quick
-          icon={MessageSquare}
-          title="Send notice"
-          text="Notify parents and students"
-          onClick={() => go("notices")}
-        />
+        <Quick icon={CalendarDays} title="Set timetable" text="Plan daily, weekly or monthly lectures" onClick={() => go("timetable")} />
+        <Quick icon={UserPlus} title="Add people" text="Create student, teacher or parent records" onClick={() => go("students")} />
+        <Quick icon={CreditCard} title="Manage fees" text="Track paid and pending fees" onClick={() => go("fees")} />
+        <Quick icon={MessageSquare} title="Send notice" text="Notify parents and students" onClick={() => go("notices")} />
       </div>
     </>
   );
 }
+
 function Teacher({ go }) {
   return (
     <>
