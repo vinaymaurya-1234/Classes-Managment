@@ -472,7 +472,7 @@
 .sidebar-profile-menu{position:relative;width:100%;}
 .sidebar-profile{width:calc(100% - 8px);min-height:54px;margin:14px 4px 0;padding:9px 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--ink);display:flex;align-items:center;gap:9px;text-align:left;}
 .sidebar-profile:hover,.sidebar-profile[aria-expanded="true"]{border-color:var(--line);background:#f0f7f2;}
-.sidebar-profile>.avatar,.sidebar-profile>.avatar-image{width:34px;height:34px;flex:0 0 34px;}
+.sidebar-profile>.avatar,.sidebar-profile>.avatar-image{width:34px;height:34px;flex:0 0 34px;margin:0;padding:0;line-height:1;display:grid;place-items:center;box-sizing:border-box;overflow:hidden;}
 .sidebar-profile>div{min-width:0;flex:1;}
 .sidebar-profile strong,.sidebar-profile span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sidebar-profile strong{font-size:10px;}
