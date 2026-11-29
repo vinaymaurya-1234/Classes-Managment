@@ -27,3 +27,5 @@ export const saveStudentFeeApi = (token, studentId, payload) =>
     method: 'PUT',
     body: JSON.stringify(payload),
   })
+
+export const listParentStudentFeesApi = (token, academicYear = '') => request(`/parent/children${academicYear ? `?academicYear=${encodeURIComponent(academicYear)}` : ''}`, token)
