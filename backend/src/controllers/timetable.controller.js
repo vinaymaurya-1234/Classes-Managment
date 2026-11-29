@@ -43,9 +43,9 @@ const parentPlacementQuery = async user => {
     const placement = studentPlacement(child)
     const alternatives = []
     if (child.classDivision) alternatives.push({ classDivision: child.classDivision })
-    if (placement.standard) alternatives.push({ standard: placement.standard, division: placement.division })
+    if (placement.standard) alternatives.push({ classDivision: { $exists: false }, standard: placement.standard, division: placement.division })
     const className = String(child.className || '').trim()
-    if (className) alternatives.push({ standard: { $exists: false }, className })
+    if (className) alternatives.push({ classDivision: { $exists: false }, standard: { $exists: false }, className })
     return alternatives.length ? { $or: alternatives } : null
   }).filter(Boolean)
 
