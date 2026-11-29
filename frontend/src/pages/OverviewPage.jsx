@@ -5,6 +5,7 @@ import { getTimetableApi } from "../api/timetable.api";
 import { listNoticesApi } from "../api/notices.api";
 import { listParentStudentFeesApi } from "../api/fees.api";
 import { getParentChildAttendanceApi } from "../api/attendance.api";
+import { api } from "../api/client";
 import {
   BookOpen,
   CalendarDays,
@@ -340,6 +341,8 @@ function Parent({ go }) {
   const [feeData, setFeeData] = useState(null);
   const [attendanceData, setAttendanceData] = useState([]);
   const [financialError, setFinancialError] = useState("");
+  const [examResults, setExamResults] = useState(null);
+  const [resultsError, setResultsError] = useState("");
   useEffect(() => {
     if (!token) return;
     listNoticesApi(token)
@@ -366,6 +369,37 @@ function Parent({ go }) {
   const totalPresent = attendanceData.reduce((sum, item) => sum + (item.present || 0), 0);
   const totalSessions = attendanceData.reduce((sum, item) => sum + (item.totalSessions || 0), 0);
   const attendancePercent = totalSessions ? Math.round(totalPresent / totalSessions * 100) : null;
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    api.get("/api/exams/results", token)
+      .then(result => {
+        if (!active) return;
+        const rows = (result.data || []).filter(item => item.exam && Number(item.totalMarks || item.exam.totalMarks) > 0)
+          .map(item => ({
+            percent: Math.max(0, Math.min(100, Number(item.score || 0) / Number(item.totalMarks || item.exam.totalMarks) * 100)),
+            date: new Date(item.exam.startsAt || item.createdAt || item.updatedAt || 0).getTime()
+          }))
+          .sort((a, b) => a.date - b.date);
+        setExamResults(rows);
+      })
+      .catch(error => { if (active) setResultsError(error.message || "Unable to load exam results."); });
+    return () => { active = false; };
+  }, [token]);
+  const examAverage = examResults?.length ? Math.round(examResults.reduce((sum, item) => sum + item.percent, 0) / examResults.length) : null;
+  const trendValues = examResults || [];
+  const sparkPoints = trendValues.length > 1
+    ? trendValues.map((item, index) => {
+        const min = Math.min(...trendValues.map(point => point.percent));
+        const max = Math.max(...trendValues.map(point => point.percent));
+        const range = max - min || 1;
+        return `${(index / (trendValues.length - 1)) * 48},${18 - ((item.percent - min) / range) * 15}`;
+      }).join(" ")
+    : trendValues.length === 1 ? "0,10 48,10" : "";
+  const trendTone = trendValues.length > 1
+    ? trendValues[trendValues.length - 1].percent > trendValues[0].percent ? "up"
+      : trendValues[trendValues.length - 1].percent < trendValues[0].percent ? "down" : "flat"
+    : "flat";
   const latestNotice = notices[0];
   return (
     <>
@@ -383,12 +417,15 @@ function Parent({ go }) {
           value={attendancePercent === null ? "—" : `${attendancePercent}%`}
           detail={financialError || (attendanceData.length ? (totalSessions ? `${totalPresent} / ${totalSessions} sessions present` : "No attendance sessions recorded") : (feeData === null ? "Loading attendance…" : "No linked children"))}
         />
-        <Stat
-          icon={Trophy}
-          label="Latest average"
-          value="—"
-          detail="No results available"
-        />
+        <div className="stat-card parent-average-card">
+          <div className="average-topline">
+            <div className="stat-icon"><Trophy size={19}/></div>
+            {sparkPoints && <svg className={`average-sparkline ${trendTone}`} viewBox="0 0 48 20" aria-label="Exam average progress trend" role="img"><polyline points={sparkPoints} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+          </div>
+          <span>Latest average</span>
+          <strong>{examResults === null ? "—" : examAverage === null ? "—" : `${examAverage}%`}</strong>
+          <small>{resultsError || (examResults === null ? "Loading exam results…" : examResults.length ? `Average across ${examResults.length} attempted exam${examResults.length === 1 ? "" : "s"}` : "No published exam results yet")}</small>
+        </div>
       </div>
       <div className="grid-main">
         <Card
