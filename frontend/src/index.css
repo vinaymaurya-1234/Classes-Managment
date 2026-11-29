@@ -11,3 +11,10 @@
 html,body,#root{margin:0;min-width:320px;min-height:100vh}
 h1,h2,h3,h4,p{margin:0}
 *{box-sizing:border-box}
+/* Slightly improve text legibility throughout the app on mobile. */
+@media (max-width: 800px) {
+  html {
+    -webkit-text-size-adjust: 110%;
+    text-size-adjust: 110%;
+  }
+}
