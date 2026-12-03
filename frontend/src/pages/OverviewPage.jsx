@@ -132,15 +132,27 @@ function Principal({ go }) {
             )) : <div className="people-state">No lectures scheduled for today. <button className="secondary" onClick={() => go("timetable")}>Set timetable</button></div>}
           </div>
         </Card>
-        <Card title="Needs attention">
-          <div className="attention">
-            <Attention icon={CreditCard} title="Fee payments" text={dashboard.loading ? "Loading fee data…" : dashboard.pending === null ? "Fee data unavailable" : dashboard.pending > 0 ? money(dashboard.pending) + " fees pending" : "No pending fees reported"} tone="amber" />
-            <Attention icon={Users} title="Attendance" text={dashboard.loading ? "Loading attendance…" : dashboard.present === null || dashboard.students === null ? "Attendance data unavailable" : absent + " students not marked present today"} tone="red" />
-            <Attention icon={ClipboardList} title="Homework" text={dashboard.loading ? "Loading homework…" : dashboard.homework === null ? "Homework data unavailable" : dashboard.homework + " published assignment(s)"} tone="green" />
-          </div>
-        </Card>
+        <div className="principal-quick-access">
+          <Card title="Quick access">
+            <div className="principal-quick-access-grid">
+              <Quick icon={CalendarDays} title="Set timetable" text="Manage class schedules" onClick={() => go("timetable")} />
+              <Quick icon={UserPlus} title="Add people" text="Students and teachers" onClick={() => go("students")} />
+              <Quick icon={CreditCard} title="Manage fees" text="View and update fees" onClick={() => go("fees")} />
+              <Quick icon={MessageSquare} title="Send notice" text="Share an announcement" onClick={() => go("notices")} />
+            </div>
+          </Card>
+        </div>
+        <div className="principal-needs-attention-mobile">
+          <Card title="Needs attention">
+            <div className="attention">
+              <Attention icon={CreditCard} title="Fee payments" text={dashboard.loading ? "Loading fee data…" : dashboard.pending === null ? "Fee data unavailable" : dashboard.pending > 0 ? money(dashboard.pending) + " fees pending" : "No pending fees reported"} tone="amber" />
+              <Attention icon={Users} title="Attendance" text={dashboard.loading ? "Loading attendance…" : dashboard.present === null || dashboard.students === null ? "Attendance data unavailable" : absent + " students not marked present today"} tone="red" />
+              <Attention icon={ClipboardList} title="Homework" text={dashboard.loading ? "Loading homework…" : dashboard.homework === null ? "Homework data unavailable" : dashboard.homework + " published assignment(s)"} tone="green" />
+            </div>
+          </Card>
+        </div>
       </div>
-      <div className="quick-grid">
+      <div className="quick-grid principal-bottom-quick-grid">
         <Quick icon={CalendarDays} title="Set timetable" text="Plan daily, weekly or monthly lectures" onClick={() => go("timetable")} />
         <Quick icon={UserPlus} title="Add people" text="Create student, teacher or parent records" onClick={() => go("students")} />
         <Quick icon={CreditCard} title="Manage fees" text="Track paid and pending fees" onClick={() => go("fees")} />
