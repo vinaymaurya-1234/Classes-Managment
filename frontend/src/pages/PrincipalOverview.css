@@ -15,3 +15,34 @@
 .parent-average-card .average-sparkline.up{color:#24945b}
 .parent-average-card .average-sparkline.down{color:#d15b57}
 .parent-average-card .average-sparkline.flat{color:#7d9a88}
+
+
+/* Principal dashboard quick access: desktop-only replacement for attention metrics */
+@media (min-width: 801px) {
+  .principal-quick-access { display: block; min-width: 0; }
+  .principal-needs-attention-mobile,
+  .principal-bottom-quick-grid { display: none; }
+  .principal-quick-access-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+  }
+  .principal-quick-access-grid .quick-card {
+    min-width: 0;
+    min-height: 82px;
+    padding: 9px;
+    gap: 8px;
+    box-shadow: none;
+  }
+  .principal-quick-access-grid .quick-card > span {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+  .principal-quick-access-grid .quick-card strong { font-size: 10px; }
+  .principal-quick-access-grid .quick-card small { font-size: 8px; }
+}
+@media (max-width: 800px) {
+  .principal-quick-access { display: none; }
+}
