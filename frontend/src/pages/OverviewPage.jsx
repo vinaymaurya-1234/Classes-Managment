@@ -43,7 +43,7 @@ function Principal({ go }) {
   const { token } = useAuth();
   const [lectures, setLectures] = useState([]);
   const [scheduleError, setScheduleError] = useState("");
-  const [dashboard, setDashboard] = useState({ loading: true, students: 0, teachers: 0, present: 0, attendancePct: 0, collected: 0, pending: 0, homework: 0, error: "" });
+  const [dashboard, setDashboard] = useState({ loading: true, students: null, teachers: null, present: null, attendancePct: null, collected: null, pending: null, homework: null, error: "" });
 
   useEffect(() => {
     if (!token) return;
@@ -58,29 +58,53 @@ function Principal({ go }) {
       .then((r) => { if (active) setLectures(r.entries || []); })
       .catch((e) => { if (active) setScheduleError(e.message || "Unable to load today’s timetable."); });
 
+    const withTimeout = (promise, label) => Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error(label + " request timed out")), 12000)),
+    ]);
+    const asArray = (value, ...keys) => {
+      for (const key of keys) {
+        if (Array.isArray(value?.[key])) return value[key];
+        if (Array.isArray(value?.data?.[key])) return value.data[key];
+      }
+      if (Array.isArray(value?.data)) return value.data;
+      return [];
+    };
+
     Promise.allSettled([
-      listUsersApi(token, "student"),
-      listUsersApi(token, "teacher"),
-      getTodayAttendanceSummaryApi(token),
-      listStudentFeesApi(token),
-      api.get("/api/homework", token),
+      withTimeout(listUsersApi(token, "student"), "Students"),
+      withTimeout(listUsersApi(token, "teacher"), "Teachers"),
+      withTimeout(getTodayAttendanceSummaryApi(token), "Attendance"),
+      withTimeout(listStudentFeesApi(token), "Fees"),
+      withTimeout(api.get("/api/homework", token), "Homework"),
     ]).then((results) => {
       if (!active) return;
       const [studentsResult, teachersResult, attendanceResult, feesResult, homeworkResult] = results;
-      const students = studentsResult.status === "fulfilled" ? (studentsResult.value.users || []) : [];
-      const teachers = teachersResult.status === "fulfilled" ? (teachersResult.value.users || []) : [];
-      const attendance = attendanceResult.status === "fulfilled" ? attendanceResult.value : null;
-      const fees = feesResult.status === "fulfilled" ? (feesResult.value.fees || []) : [];
-      const homework = homeworkResult.status === "fulfilled" ? (homeworkResult.value.data || []) : [];
-      const collected = fees.reduce((sum, fee) => sum + Number(fee.paidAmount || 0), 0);
-      const pending = fees.reduce((sum, fee) => sum + Number(fee.pendingAmount || 0), 0);
-      const present = Number(attendance?.present || 0);
-      const attendancePct = students.length ? Math.round((present / students.length) * 100) : 0;
-      const failed = results.filter((result) => result.status === "rejected").length;
+      const students = studentsResult.status === "fulfilled" ? asArray(studentsResult.value, "users", "students") : null;
+      const teachers = teachersResult.status === "fulfilled" ? asArray(teachersResult.value, "users", "teachers") : null;
+      const attendance = attendanceResult.status === "fulfilled" ? (attendanceResult.value?.summary || attendanceResult.value) : null;
+      const fees = feesResult.status === "fulfilled" ? asArray(feesResult.value, "fees", "records") : null;
+      const homework = homeworkResult.status === "fulfilled" ? asArray(homeworkResult.value, "homework", "assignments") : null;
+      const collected = fees?.reduce((sum, fee) => sum + Number(fee.paidAmount ?? fee.amountPaid ?? 0), 0) ?? null;
+      const pending = fees?.reduce((sum, fee) => sum + Number(fee.pendingAmount ?? fee.balance ?? 0), 0) ?? null;
+      const present = attendance ? Number(attendance.present ?? attendance.presentCount ?? 0) : null;
+      const attendancePct = students && present !== null
+        ? (students.length ? Math.round((present / students.length) * 100) : 0)
+        : null;
+      const failedLabels = ["students", "teachers", "attendance", "fees", "homework"]
+        .filter((_, index) => results[index].status === "rejected");
       setDashboard({
-        loading: false, students: students.length, teachers: teachers.length,
-        present, attendancePct, collected, pending, homework: homework.filter(item => item.status === "published").length,
-        error: failed ? "Some dashboard metrics couldn't be loaded. Check the related page for details." : "",
+        loading: false,
+        students: students?.length ?? null,
+        teachers: teachers?.length ?? null,
+        present,
+        attendancePct,
+        collected,
+        pending,
+        homework: homework?.filter(item => item.status === "published").length ?? null,
+        error: failedLabels.length
+          ? "Unable to load " + failedLabels.join(", ") + " dashboard data. Check the API connection and permissions."
+          : "",
       });
     });
     return () => { active = false; };
