@@ -116,10 +116,10 @@ function Principal({ go }) {
     <>
       {dashboard.error && <p className="workflow-alert" role="status">{dashboard.error}</p>}
       <div className="stats">
-        <Stat icon={Users} label="Total students" value={dashboard.loading ? "…" : dashboard.students.toLocaleString("en-IN")} detail="Registered student accounts" />
-        <Stat icon={BookOpen} label="Active teachers" value={dashboard.loading ? "…" : dashboard.teachers.toLocaleString("en-IN")} detail="Registered teacher accounts" />
-        <Stat icon={CheckCircle2} label="Today's attendance" value={dashboard.loading ? "…" : dashboard.attendancePct + "%"} detail={dashboard.loading ? "Loading attendance…" : dashboard.present + " present · " + absent + " absent"} />
-        <Stat icon={CreditCard} label="Fees collected" value={dashboard.loading ? "…" : money(dashboard.collected)} detail={dashboard.loading ? "Loading fee records…" : money(dashboard.pending) + " pending"} />
+        <Stat icon={Users} label="Total students" value={dashboard.loading ? "…" : dashboard.students === null ? "—" : dashboard.students.toLocaleString("en-IN")} detail="Registered student accounts" />
+        <Stat icon={BookOpen} label="Active teachers" value={dashboard.loading ? "…" : dashboard.teachers === null ? "—" : dashboard.teachers.toLocaleString("en-IN")} detail="Registered teacher accounts" />
+        <Stat icon={CheckCircle2} label="Today's attendance" value={dashboard.loading ? "…" : dashboard.attendancePct === null ? "—" : dashboard.attendancePct + "%"} detail={dashboard.loading ? "Loading attendance…" : dashboard.present === null ? "Attendance data unavailable" : dashboard.present + " present · " + absent + " absent"} />
+        <Stat icon={CreditCard} label="Fees collected" value={dashboard.loading ? "…" : dashboard.collected === null ? "—" : money(dashboard.collected)} detail={dashboard.loading ? "Loading fee records…" : dashboard.pending === null ? "Fee data unavailable" : money(dashboard.pending) + " pending"} />
       </div>
       <div className="grid-main">
         <Card title="Today's schedule" action="View timetable" onAction={() => go("timetable")}>
@@ -134,9 +134,9 @@ function Principal({ go }) {
         </Card>
         <Card title="Needs attention">
           <div className="attention">
-            <Attention icon={CreditCard} title="Fee payments" text={dashboard.loading ? "Loading fee data…" : dashboard.pending > 0 ? money(dashboard.pending) + " fees pending" : "No pending fees reported"} tone="amber" />
-            <Attention icon={Users} title="Attendance" text={dashboard.loading ? "Loading attendance…" : absent + " students not marked present today"} tone="red" />
-            <Attention icon={ClipboardList} title="Homework" text={dashboard.loading ? "Loading homework…" : dashboard.homework + " published assignment(s)"} tone="green" />
+            <Attention icon={CreditCard} title="Fee payments" text={dashboard.loading ? "Loading fee data…" : dashboard.pending === null ? "Fee data unavailable" : dashboard.pending > 0 ? money(dashboard.pending) + " fees pending" : "No pending fees reported"} tone="amber" />
+            <Attention icon={Users} title="Attendance" text={dashboard.loading ? "Loading attendance…" : dashboard.present === null || dashboard.students === null ? "Attendance data unavailable" : absent + " students not marked present today"} tone="red" />
+            <Attention icon={ClipboardList} title="Homework" text={dashboard.loading ? "Loading homework…" : dashboard.homework === null ? "Homework data unavailable" : dashboard.homework + " published assignment(s)"} tone="green" />
           </div>
         </Card>
       </div>
