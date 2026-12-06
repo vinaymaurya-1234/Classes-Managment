@@ -132,7 +132,7 @@ function Principal({ go }) {
             )) : <div className="people-state">No lectures scheduled for today. <button className="secondary" onClick={() => go("timetable")}>Set timetable</button></div>}
           </div>
         </Card>
-        <Card title="Needs attention">
+        <Card title="Quick Actions">
           <div className="attention">
             <Attention icon={CreditCard} title="Fee payments" text={dashboard.loading ? "Loading fee data…" : dashboard.pending === null ? "Fee data unavailable" : dashboard.pending > 0 ? money(dashboard.pending) + " fees pending" : "No pending fees reported"} tone="amber" />
             <Attention icon={Users} title="Attendance" text={dashboard.loading ? "Loading attendance…" : dashboard.present === null || dashboard.students === null ? "Attendance data unavailable" : absent + " students not marked present today"} tone="red" />
